@@ -13,7 +13,7 @@ import logging
 import shutil
 from pathlib import Path
 
-from cfs.predict import run, update_index
+from cfs.predict import run, slugify, update_index
 
 SITES = [
     ("Tatu City, Kenya", -1.152, 36.889, "2017-01:2017-03", "2025-01:2025-03",
@@ -45,7 +45,7 @@ def main(argv=None):
             continue
         site = run(lat, lon, name, before, after, out, Path(args.model), note=note)
         print(name, site["areas_ha"], "unknown", site["unknown_share"])
-    update_index(out)
+    update_index(out, [slugify(s[0]) for s in SITES])
 
 
 if __name__ == "__main__":

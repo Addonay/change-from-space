@@ -1,1 +1,67 @@
-[]
+[
+  {
+    "name": "Tatu City, Kenya",
+    "slug": "tatu-city-kenya",
+    "lat": -1.152,
+    "lon": 36.889,
+    "areas_ha": {
+      "built": 2.38,
+      "built_confident": 0.09,
+      "cleared": 1.09,
+      "flooded": 0.13
+    },
+    "note": "A planned city north of Nairobi. Most of these plots were empty in early 2017."
+  },
+  {
+    "name": "Eko Atlantic, Lagos",
+    "slug": "eko-atlantic-lagos",
+    "lat": 6.4105,
+    "lon": 3.4085,
+    "areas_ha": {
+      "built": 19.19,
+      "built_confident": 1.01,
+      "cleared": 0.0,
+      "flooded": 0.0
+    },
+    "note": "A new district on land reclaimed from the Atlantic, filling in since 2009."
+  },
+  {
+    "name": "New Administrative Capital, Egypt",
+    "slug": "new-administrative-capital-egypt",
+    "lat": 30.0076,
+    "lon": 31.7006,
+    "areas_ha": {
+      "built": 19.2,
+      "built_confident": 1.86,
+      "cleared": 0.0,
+      "flooded": 0.0
+    },
+    "note": "Egypt's new capital in the desert east of Cairo, under construction since 2016."
+  },
+  {
+    "name": "Grand Ethiopian Renaissance Dam lake",
+    "slug": "grand-ethiopian-renaissance-dam-lake",
+    "lat": 11.05,
+    "lon": 35.2,
+    "areas_ha": {
+      "built": 0.0,
+      "built_confident": 0.0,
+      "cleared": 0.02,
+      "flooded": 96.85
+    },
+    "note": "The Blue Nile valley in 2017, under the dam's reservoir since it began filling in 2020."
+  },
+  {
+    "name": "Novo Progresso, Par\u00e1, Brazil",
+    "slug": "novo-progresso-par-brazil",
+    "lat": -7.05,
+    "lon": -55.45,
+    "areas_ha": {
+      "built": 2.0,
+      "built_confident": 0.36,
+      "cleared": 2.18,
+      "flooded": 0.0
+    },
+    "note": "Farmland edging into forest along the BR-163 highway in the Amazon."
+  }
+]

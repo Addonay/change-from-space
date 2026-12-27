@@ -209,7 +209,7 @@ export async function analyse(lat: number, lon: number, before: Period, after: P
       const cleared = known && n0 >= 0.45 && n1 <= 0.25 && n0 - n1 >= 0.25;
       const flooded = known && w0 < 0 && w1 >= 0.15;
       const thin = b.count[i] < 2 || a.count[i] < 2;
-      layers.data[i * 4] = known ? Math.round(prob[i] * 255) : 0;
+      layers.data[i * 4] = known && !flooded ? Math.round(prob[i] * 255) : 0; // open water now can't be a new building
       layers.data[i * 4 + 1] = Math.min(255, Math.round(spread[i] * 1020));
       layers.data[i * 4 + 2] = (cleared ? 1 : 0) | (flooded ? 2 : 0) | (ub ? 4 : 0) | (ua ? 8 : 0) | (thin ? 16 : 0);
       layers.data[i * 4 + 3] = 255;

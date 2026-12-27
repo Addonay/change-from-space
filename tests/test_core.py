@@ -12,7 +12,7 @@ from cfs.infer import _dihedral, _undo, logits
 from cfs.mgrs import candidate_tiles, tile_id
 from cfs.model import SiamDiff
 from cfs.normalize import normalise_pair
-from cfs.predict import period
+from cfs.predict import period, period_label
 
 
 @pytest.mark.parametrize("lat,lon,tile", [
@@ -117,3 +117,9 @@ def test_oscd_loader_and_training(fake_oscd, tmp_path):
     calibrate.main(["--data", str(fake_oscd), "--model", str(out), "--tta", "2", "--plot", str(tmp_path / "r.png")])
     ev = json.loads(out.with_suffix(".eval.json").read_text())
     assert ev["temperature"] > 0 and 0 < ev["threshold"] < 1
+
+
+def test_period_label():
+    assert period_label("2017") == "2017"
+    assert period_label("2017-01:2017-03") == "Jan to Mar 2017"
+    assert period_label("2017-11:2018-02") == "Nov 2017 to Feb 2018"

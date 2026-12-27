@@ -72,6 +72,20 @@ def period(spec: str) -> tuple[dt.date, dt.date]:
     return dt.date(int(spec), 1, 1), dt.date(int(spec), 12, 31)
 
 
+_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def period_label(spec: str) -> str:
+    """'2017-01:2017-03' -> 'Jan to Mar 2017'; '2017-11:2018-02' -> 'Nov 2017 to Feb 2018'."""
+    if ":" not in spec:
+        return spec.replace("-", " to ")
+    a, b = spec.split(":")
+    (y0, m0), (y1, m1) = (tuple(map(int, s.split("-"))) for s in (a, b))
+    if y0 == y1:
+        return f"{_MONTHS[m0 - 1]} to {_MONTHS[m1 - 1]} {y0}"
+    return f"{_MONTHS[m0 - 1]} {y0} to {_MONTHS[m1 - 1]} {y1}"
+
+
 def analyse(aoi: AOI, before: Composite, after: Composite, model, meta: dict) -> dict:
     za, zb = normalise_pair(before.image, after.image)
     z = predict_logits(model, za, zb, tta=8, tile=512)  # whole window at once, as in the browser
@@ -82,6 +96,7 @@ def analyse(aoi: AOI, before: Composite, after: Composite, model, meta: dict) ->
     cleared = rules.cleared(before.image, after.image)
     flooded = rules.flooded(before.image, after.image)
     prob[unknown_b | unknown_a] = 0
+    prob[flooded & ~unknown_b & ~unknown_a] = 0  # open water now can't be a new building
     return {"prob": prob, "spread": spread, "cleared": cleared & ~unknown_b & ~unknown_a,
             "flooded": flooded & ~unknown_b & ~unknown_a, "unknown_before": unknown_b,
             "unknown_after": unknown_a, "thin": thin}
@@ -120,8 +135,8 @@ def write_site(out: Path, name: str, aoi: AOI, before: Composite, after: Composi
         "pixels": list(res["prob"].shape),
         "inner_slice": [rs.start, rs.stop],
         "tile": before.tile,
-        "before": {"period": before_spec, "dates": before.dates, "scenes": [s.name for s in before.scenes]},
-        "after": {"period": after_spec, "dates": after.dates, "scenes": [s.name for s in after.scenes]},
+        "before": {"period": period_label(before_spec), "spec": before_spec, "dates": before.dates, "scenes": [s.name for s in before.scenes]},
+        "after": {"period": period_label(after_spec), "spec": after_spec, "dates": after.dates, "scenes": [s.name for s in after.scenes]},
         "threshold": thr,
         "areas_ha": {
             "built": ha(inner["prob"] >= thr),
@@ -152,9 +167,13 @@ def run(lat: float, lon: float, name: str, before_spec: str, after_spec: str, ou
                       before_spec=before_spec, after_spec=after_spec, note=note)
 
 
-def update_index(out_root: Path) -> None:
+def update_index(out_root: Path, order: list[str] | None = None) -> None:
     sites = []
-    for m in sorted(out_root.glob("*/meta.json")):
+    metas = sorted(out_root.glob("*/meta.json"))
+    if order:
+        rank = {s: i for i, s in enumerate(order)}
+        metas.sort(key=lambda m: rank.get(m.parent.name, len(rank)))
+    for m in metas:
         d = json.loads(m.read_text())
         sites.append({k: d[k] for k in ("name", "slug", "lat", "lon", "areas_ha", "note")})
     (out_root / "index.json").write_text(json.dumps(sites, indent=2))
