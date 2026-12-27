@@ -74,7 +74,7 @@ def period(spec: str) -> tuple[dt.date, dt.date]:
 
 def analyse(aoi: AOI, before: Composite, after: Composite, model, meta: dict) -> dict:
     za, zb = normalise_pair(before.image, after.image)
-    z = predict_logits(model, za, zb, tta=8)
+    z = predict_logits(model, za, zb, tta=8, tile=512)  # whole window at once, as in the browser
     prob, spread = probability(z, meta.get("temperature", 1.0))
     unknown_b = before.clear_count == 0
     unknown_a = after.clear_count == 0

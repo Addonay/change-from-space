@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "Before-and-after change map",
   "scripts": {
+    "predev": "node scripts/copy-ort.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-ort.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

@@ -5,6 +5,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
 import { areas, loadPixels, paint, type LayerOptions } from "./layers";
+import { analyse, type Period } from "./live/analyse";
 
 type Corners = [[number, number], [number, number], [number, number], [number, number]];
 
@@ -124,8 +125,13 @@ async function main() {
     fetch(`${BASE}model.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
 
-  let site: Site | null = null;
-  let pixels: ImageData | null = null;
+  // What is on screen: a gallery site or a place analysed in the browser.
+  interface View {
+    name: string; note?: string; tile: string; corners: Corners; inner_corners: Corners; inner_slice: [number, number];
+    before: { period: string; dates: string[] }; after: { period: string; dates: string[] };
+    threshold: number; pixels: ImageData; beforeUrl: string; afterUrl: string; extra?: string;
+  }
+  let view: View | null = null;
   const opts = (): LayerOptions => ({
     threshold: Number($<HTMLInputElement>("thr").value) / 100,
     built: $<HTMLInputElement>("show-built").checked,
@@ -137,44 +143,88 @@ async function main() {
   });
 
   const redraw = () => {
-    if (!site || !pixels) return;
+    if (!view) return;
     const o = opts();
     $("thr-val").textContent = `${Math.round(o.threshold * 100)}%`;
-    upsertImage(after, "change", paint(pixels, o).toDataURL(), site.corners);
-    const a = areas(pixels, o.threshold, site.inner_slice);
+    upsertImage(after, "change", paint(view.pixels, o).toDataURL(), view.corners);
+    const a = areas(view.pixels, o.threshold, view.inner_slice);
+    const n = (d: string[]) => `${d.length} clear scene${d.length === 1 ? "" : "s"}`;
     $("details").innerHTML = `
-      <h2>${site.name}</h2>
-      ${site.note ? `<p>${site.note}</p>` : ""}
+      <h2>${view.name}</h2>
+      ${view.note ? `<p>${view.note}</p>` : ""}
       <div class="stats">
         <div class="stat built"><b>${fmtHa(a.built)}</b><span>ha new building</span></div>
         <div class="stat cleared"><b>${fmtHa(a.cleared)}</b><span>ha cleared</span></div>
         <div class="stat flooded"><b>${fmtHa(a.flooded)}</b><span>ha new water</span></div>
       </div>
       <div class="meta">
-        <p>Inside the dashed square kilometre. ${a.unknown > 0.005 ? `${Math.round(a.unknown * 100)}% of it had no cloud-free look and is left out.` : "Every pixel had at least one cloud-free look on both dates."}</p>
-        <p><b>Before:</b> median of ${site.before.dates.length} clear scene${site.before.dates.length === 1 ? "" : "s"}, ${range(site.before.dates)}</p>
-        <p><b>After:</b> median of ${site.after.dates.length} clear scene${site.after.dates.length === 1 ? "" : "s"}, ${range(site.after.dates)}</p>
-        <p>Sentinel-2 tile ${site.tile}. One pixel is 10 m across.</p>
+        <p>Inside the dashed square kilometre. ${a.unknown > 0.005 ? `${Math.round(a.unknown * 100)}% of it had no cloud-free look and is left out.` : "Every pixel had a cloud-free look on both dates."}</p>
+        <p><b>Before:</b> ${view.before.dates.length > 1 ? "median of " : ""}${n(view.before.dates)}, ${range(view.before.dates)}</p>
+        <p><b>After:</b> ${view.after.dates.length > 1 ? "median of " : ""}${n(view.after.dates)}, ${range(view.after.dates)}</p>
+        <p>Sentinel-2 tile ${view.tile}. One pixel is 10 m across.${view.extra ? " " + view.extra : ""}</p>
       </div>`;
   };
 
-  const select = async (slug: string, fly = true) => {
-    site = (await fetch(`${BASE}sites/${slug}/meta.json`).then((r) => r.json())) as Site;
-    pixels = await loadPixels(`${BASE}sites/${slug}/layers.png`);
-    $<HTMLInputElement>("thr").value = String(Math.round(site.threshold * 20) * 5);
-    upsertImage(before, "img", `${BASE}sites/${slug}/before.jpg`, site.corners);
-    upsertImage(after, "img", `${BASE}sites/${slug}/after.jpg`, site.corners);
-    for (const m of [before, after]) upsertOutline(m, site.inner_corners);
-    $("tag-before").textContent = `Before · ${site.before.period}`;
-    $("tag-after").textContent = `After · ${site.after.period}`;
+  const show = (v: View, slug: string | null) => {
+    view = v;
+    $<HTMLInputElement>("thr").value = String(Math.round(v.threshold * 20) * 5);
+    upsertImage(before, "img", v.beforeUrl, v.corners);
+    upsertImage(after, "img", v.afterUrl, v.corners);
+    for (const m of [before, after]) upsertOutline(m, v.inner_corners);
+    $("tag-before").textContent = `Before · ${v.before.period}`;
+    $("tag-after").textContent = `After · ${v.after.period}`;
     document.querySelectorAll<HTMLButtonElement>(".site").forEach((b) => b.setAttribute("aria-current", String(b.dataset.slug === slug)));
-    const lons = site.corners.map((c) => c[0]);
-    const lats = site.corners.map((c) => c[1]);
-    const bounds: [[number, number], [number, number]] = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
-    if (fly) after.fitBounds(bounds, { padding: 20, duration: 0 });
-    history.replaceState(null, "", `#${slug}`);
+    const lons = v.corners.map((c) => c[0]);
+    const lats = v.corners.map((c) => c[1]);
+    after.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 20, duration: 0 });
     redraw();
   };
+
+  const select = async (slug: string) => {
+    const site = (await fetch(`${BASE}sites/${slug}/meta.json`).then((r) => r.json())) as Site;
+    const pixels = await loadPixels(`${BASE}sites/${slug}/layers.png`);
+    show({ ...site, pixels, beforeUrl: `${BASE}sites/${slug}/before.jpg`, afterUrl: `${BASE}sites/${slug}/after.jpg` }, slug);
+    history.replaceState(null, "", `#${slug}`);
+  };
+
+  // Analyse a new place in the browser.
+  const thisYear = new Date().getUTCFullYear();
+  const lastFull = thisYear - 1;
+  $("live-before").innerHTML = [2017, 2018, 2019, 2020].map((y) => `<option>${y}</option>`).join("");
+  $("live-after").innerHTML = Array.from({ length: lastFull - 2020 }, (_, i) => lastFull - i).map((y) => `<option>${y}</option>`).join("");
+  const periodFor = (year: number): Period => {
+    const [m0, m1] = $<HTMLSelectElement>("live-season").value.split("-").map(Number);
+    const wraps = m0 > m1; // Dec to Feb runs into the next year
+    const start = new Date(Date.UTC(wraps ? year - 1 : year, m0 - 1, 1));
+    const end = new Date(Date.UTC(year, m1, 0));
+    const label = m0 === 1 && m1 === 12 ? String(year) : `${$<HTMLSelectElement>("live-season").selectedOptions[0].text} ${year}`;
+    return { label, start, end };
+  };
+  let picking = false;
+  const setPicking = (on: boolean) => {
+    picking = on;
+    document.body.classList.toggle("picking", on);
+    $("live-pick").setAttribute("aria-pressed", String(on));
+    $("live-pick").textContent = on ? "Click the map (or press here to cancel)" : "Pick a spot on the map";
+  };
+  $("live-pick").addEventListener("click", () => setPicking(!picking));
+  const runLive = async (lat: number, lon: number) => {
+    if (!model?.temperature) { $("live-status").textContent = "The trained model isn't published with this copy of the site yet."; return; }
+    setPicking(false);
+    const btn = $<HTMLButtonElement>("live-pick");
+    btn.disabled = true;
+    try {
+      const r = await analyse(lat, lon, periodFor(Number($<HTMLSelectElement>("live-before").value)), periodFor(Number($<HTMLSelectElement>("live-after").value)),
+        BASE, { temperature: model.temperature, threshold: model.threshold ?? 0.5 }, (m) => ($("live-status").textContent = m));
+      show({ ...r, pixels: r.layers, extra: `Analysed in your browser in ${r.seconds.toFixed(0)} s.` }, null);
+      history.replaceState(null, "", `#@${lat.toFixed(5)},${lon.toFixed(5)}`);
+    } catch (e) {
+      $("live-status").textContent = `That didn't work: ${(e as Error).message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  for (const m of [before, after]) m.on("click", (e) => picking && runLive(e.lngLat.lat, e.lngLat.lng));
 
   $("sites").innerHTML = index
     .map((s) => `<button class="site" data-slug="${s.slug}"><b>${s.name}</b><small>${s.note}</small></button>`)
@@ -195,8 +245,10 @@ async function main() {
     <p><b>Orange and blue</b> are fixed rules on vegetation and water indices, not the model: OSCD only labels urban change.</p>
     <p>Pixels are 10 m, so single houses are at the edge of what can be seen. <a href="https://github.com/Addonay/change-from-space">Code and full results</a>.</p>`;
 
-  const first = location.hash.slice(1) || index[0]?.slug;
-  if (first) await select(first);
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const at = /^@(-?[\d.]+),(-?[\d.]+)$/.exec(hash);
+  if (index[0]) await select(at || !hash ? index[0].slug : hash);
+  if (at) runLive(Number(at[1]), Number(at[2]));
   (window as unknown as { __ready: boolean }).__ready = true;
 }
 

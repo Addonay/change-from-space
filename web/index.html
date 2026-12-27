@@ -13,6 +13,22 @@
         <p class="lede">New buildings, cleared land and new water since 2017, found in free Sentinel-2 images.</p>
       </header>
       <section id="sites"></section>
+      <section id="live">
+        <h2>Or any other square kilometre</h2>
+        <div class="periods">
+          <label>Before <select id="live-before"></select></label>
+          <label>After <select id="live-after"></select></label>
+          <label>Months <select id="live-season">
+            <option value="1-12">whole year</option>
+            <option value="12-2">Dec to Feb</option>
+            <option value="3-5">Mar to May</option>
+            <option value="6-8">Jun to Aug</option>
+            <option value="9-11">Sep to Nov</option>
+          </select></label>
+        </div>
+        <button id="live-pick" class="btn">Pick a spot on the map</button>
+        <p id="live-status" class="meta" aria-live="polite">Runs in your browser: about 20 to 60 MB of imagery comes straight from the public Sentinel-2 archive.</p>
+      </section>
       <section id="details"></section>
       <section id="controls">
         <label class="row"><input type="checkbox" id="show-built" checked /> <span class="sw built"></span> New building or road</label>
