@@ -86,7 +86,7 @@
       "S2B_36PYT_20250128_0_L2A"
     ]
   },
-  "threshold": 0.32499999999999996,
+  "threshold": 0.42499999999999993,
   "areas_ha": {
     "built": 0.0,
     "built_confident": 0.0,
@@ -99,8 +99,8 @@
   "model": {
     "arch": "FC-Siam-diff",
     "params": 970225,
-    "temperature": 1.6122066974639893,
-    "threshold": 0.32499999999999996
+    "temperature": 1.4789501428604126,
+    "threshold": 0.42499999999999993
   },
   "generated": "2026-12-27"
 }

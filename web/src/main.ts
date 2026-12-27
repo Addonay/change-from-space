@@ -240,7 +240,7 @@ async function main() {
     <h2>How sure is this?</h2>
     <p><b>Pink</b> comes from a small neural network (a Siamese U-Net) trained on the OSCD dataset of 24 hand-labelled city pairs.
     ${f1 != null ? `On the 10 test cities it never saw, it finds new building pixels with an F1 score of <b>${f1.toFixed(2)}</b> (precision ${model.test_at_threshold.precision.toFixed(2)}, recall ${model.test_at_threshold.recall.toFixed(2)}).` : ""}
-    Its percentages are calibrated, so 70% should be right about 70% of the time.</p>
+    Its percentages are calibrated, but only roughly: on the test cities, pixels it scored 75% had changed about 57% of the time.</p>
     <p><b>Stripes</b> mark answers that flip when the image is rotated or flipped, or rest on a single cloud-free look.</p>
     <p><b>Orange and blue</b> are fixed rules on vegetation and water indices, not the model: OSCD only labels urban change.</p>
     <p>Pixels are 10 m, so single houses are at the edge of what can be seen. <a href="https://github.com/Addonay/change-from-space">Code and full results</a>.</p>`;

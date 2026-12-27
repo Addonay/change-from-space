@@ -86,21 +86,21 @@
       "S2C_37MBU_20250226_0_L2A"
     ]
   },
-  "threshold": 0.32499999999999996,
+  "threshold": 0.42499999999999993,
   "areas_ha": {
-    "built": 2.38,
-    "built_confident": 0.09,
+    "built": 0.08,
+    "built_confident": 0.0,
     "cleared": 1.09,
     "flooded": 0.13
   },
   "unknown_share": 0.0158,
   "thin_share": 0.0272,
-  "note": "A planned city north of Nairobi. Most of these plots were empty in early 2017.",
+  "note": "A planned town north of Nairobi, mostly empty plots in 2017. The model marks only a few larger buildings: most new houses are one or two pixels and show up as cleared vegetation instead.",
   "model": {
     "arch": "FC-Siam-diff",
     "params": 970225,
-    "temperature": 1.6122066974639893,
-    "threshold": 0.32499999999999996
+    "temperature": 1.4789501428604126,
+    "threshold": 0.42499999999999993
   },
   "generated": "2026-12-27"
 }

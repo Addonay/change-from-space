@@ -1,0 +1,95 @@
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/rasterio/__init__.py:367: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, thread_safe=thread_safe, **kwargs)
+train 12 cities, val 2; change pixels 2.154%; pos_weight 6.74
+it 1000 loss 1.059 val f1 0.077 p 0.248 r 0.045 (11.3 min)
+it 2000 loss 1.183 val f1 0.141 p 0.358 r 0.088 (22.8 min)
+it 3000 loss 1.141 val f1 0.219 p 0.311 r 0.169 (33.6 min)
+it 4000 loss 1.242 val f1 0.198 p 0.359 r 0.137 (44.3 min)
+it 5000 loss 1.015 val f1 0.248 p 0.322 r 0.202 (55.4 min)
+it 6000 loss 0.814 val f1 0.306 p 0.315 r 0.298 (66.4 min)
+it 7000 loss 0.959 val f1 0.259 p 0.307 r 0.224 (77.3 min)
+it 8000 loss 1.000 val f1 0.289 p 0.295 r 0.284 (88.1 min)
+it 9000 loss 0.849 val f1 0.303 p 0.274 r 0.339 (98.6 min)
+it 10000 loss 1.039 val f1 0.291 p 0.268 r 0.318 (109.7 min)
+it 11000 loss 0.920 val f1 0.286 p 0.280 r 0.293 (120.9 min)
+it 12000 loss 0.981 val f1 0.305 p 0.305 r 0.305 (131.9 min)
+it 13000 loss 1.035 val f1 0.295 p 0.263 r 0.336 (142.4 min)
+it 14000 loss 1.042 val f1 0.305 p 0.293 r 0.318 (153.2 min)
+it 15000 loss 0.790 val f1 0.308 p 0.293 r 0.324 (164.3 min)
+it 16000 loss 1.178 val f1 0.302 p 0.259 r 0.361 (175.5 min)
+{
+  "arch": "FC-Siam-diff",
+  "bands": [
+    "B02",
+    "B03",
+    "B04",
+    "B08",
+    "B05",
+    "B06",
+    "B07",
+    "B8A",
+    "B11",
+    "B12"
+  ],
+  "in_ch": 10,
+  "widths": [
+    16,
+    32,
+    64,
+    128
+  ],
+  "params": 970225,
+  "train_cities": [
+    "beihai",
+    "beirut",
+    "bercy",
+    "bordeaux",
+    "cupertino",
+    "hongkong",
+    "mumbai",
+    "nantes",
+    "paris",
+    "pisa",
+    "rennes",
+    "saclay_e"
+  ],
+  "val_cities": [
+    "abudhabi",
+    "aguasclaras"
+  ],
+  "iters": 16000,
+  "batch": 16,
+  "crop": 96,
+  "ctx": 256,
+  "lr": 0.001,
+  "jitter": 0.1,
+  "seed": 0,
+  "pos_weight": 6.740112695810598,
+  "best_val_f1": 0.3078322038260273,
+  "train_minutes": 175.53213008244833,
+  "threads": 4,
+  "device": "cpu"
+}
+	Command being timed: "python -m cfs.train --data data/oscd --out models/siamdiff.pt --iters 16000 --threads 4 --eval-every 1000 --pos-cap 50"
+	User time (seconds): 24459.12
+	System time (seconds): 585.67
+	Percent of CPU this job got: 237%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:55:35
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1713400
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 5
+	Minor (reclaiming a frame) page faults: 270328120
+	Voluntary context switches: 461479
+	Involuntary context switches: 2618853
+	Swaps: 0
+	File system inputs: 2616
+	File system outputs: 46800
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

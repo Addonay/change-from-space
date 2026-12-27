@@ -1,25 +1,12 @@
 [
   {
-    "name": "Tatu City, Kenya",
-    "slug": "tatu-city-kenya",
-    "lat": -1.152,
-    "lon": 36.889,
-    "areas_ha": {
-      "built": 2.38,
-      "built_confident": 0.09,
-      "cleared": 1.09,
-      "flooded": 0.13
-    },
-    "note": "A planned city north of Nairobi. Most of these plots were empty in early 2017."
-  },
-  {
     "name": "Eko Atlantic, Lagos",
     "slug": "eko-atlantic-lagos",
     "lat": 6.4105,
     "lon": 3.4085,
     "areas_ha": {
-      "built": 19.19,
-      "built_confident": 1.01,
+      "built": 17.32,
+      "built_confident": 1.85,
       "cleared": 0.0,
       "flooded": 0.0
     },
@@ -31,8 +18,8 @@
     "lat": 30.0076,
     "lon": 31.7006,
     "areas_ha": {
-      "built": 19.2,
-      "built_confident": 1.86,
+      "built": 26.96,
+      "built_confident": 3.25,
       "cleared": 0.0,
       "flooded": 0.0
     },
@@ -57,11 +44,24 @@
     "lat": -7.05,
     "lon": -55.45,
     "areas_ha": {
-      "built": 2.0,
-      "built_confident": 0.36,
+      "built": 1.03,
+      "built_confident": 0.0,
       "cleared": 2.18,
       "flooded": 0.0
     },
     "note": "Farmland edging into forest along the BR-163 highway in the Amazon."
+  },
+  {
+    "name": "Tatu City, Kenya",
+    "slug": "tatu-city-kenya",
+    "lat": -1.152,
+    "lon": 36.889,
+    "areas_ha": {
+      "built": 0.08,
+      "built_confident": 0.0,
+      "cleared": 1.09,
+      "flooded": 0.13
+    },
+    "note": "A planned town north of Nairobi, mostly empty plots in 2017. The model marks only a few larger buildings: most new houses are one or two pixels and show up as cleared vegetation instead."
   }
 ]

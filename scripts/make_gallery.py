@@ -16,8 +16,6 @@ from pathlib import Path
 from cfs.predict import run, slugify, update_index
 
 SITES = [
-    ("Tatu City, Kenya", -1.152, 36.889, "2017-01:2017-03", "2025-01:2025-03",
-     "A planned city north of Nairobi. Most of these plots were empty in early 2017."),
     ("Eko Atlantic, Lagos", 6.4105, 3.4085, "2017-11:2018-02", "2024-11:2025-02",
      "A new district on land reclaimed from the Atlantic, filling in since 2009."),
     ("New Administrative Capital, Egypt", 30.0076, 31.7006, "2017", "2025",
@@ -26,6 +24,9 @@ SITES = [
      "The Blue Nile valley in 2017, under the dam's reservoir since it began filling in 2020."),
     ("Novo Progresso, Pará, Brazil", -7.05, -55.45, "2017-06:2017-09", "2025-06:2025-09",
      "Farmland edging into forest along the BR-163 highway in the Amazon."),
+    ("Tatu City, Kenya", -1.152, 36.889, "2017-01:2017-03", "2025-01:2025-03",
+     "A planned town north of Nairobi, mostly empty plots in 2017. The model marks only a few larger "
+     "buildings: most new houses are one or two pixels and show up as cleared vegetation instead."),
 ]
 
 

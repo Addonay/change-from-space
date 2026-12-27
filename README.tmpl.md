@@ -5,7 +5,7 @@ Pick any square kilometre on Earth and see what was built, cleared or flooded si
 Sentinel-2 imagery; cleared land and new water come from simple spectral rules; and
 every answer carries a confidence layer that says when not to trust it.
 
-![Dragging between 2017 and 2025 over Tatu City, Eko Atlantic and Egypt's new capital](docs/demo.gif)
+![Dragging between 2017 and 2025 over Eko Atlantic, Egypt's new capital and the Grand Ethiopian Renaissance Dam lake](docs/demo.gif)
 
 It runs entirely in the browser. When you pick a spot, the page lists scenes in the
 public Sentinel-2 archive on AWS, reads only the pixels it needs from each image,
@@ -21,9 +21,11 @@ There is no server.
 | **Blue: new open water** | A rule: MNDWI went from below 0 to at least 0.15 | The water stayed. Composites are medians, so short floods vanish. |
 | **Grey stripes: no clear look** | No cloud-free observation on one of the dates | Never: we don't know what is there. |
 
-The slider sets how sure the model must be before a pixel turns pink. Because the
-model is calibrated, "70%" means that among pixels it scores 70%, about 70% really
-changed (on the OSCD test cities, at least).
+The slider sets how sure the model must be before a pixel turns pink. The model's
+scores are temperature-scaled, which makes them roughly honest but not exact: on the
+OSCD test cities, pixels it scored 75% had really changed about 57% of the time, and
+pixels it scored 14% about 23% of the time (see the reliability diagram below). Read
+the percentages as "more or less likely", not as exact odds.
 
 ## How well it works
 
@@ -44,6 +46,10 @@ temperature scaling, **{ece_cal}** after (T = {temp}).
 
 ![Reliability diagram](docs/reliability.png)
 
+Most pixels sit near 0%, which is why the overall error is small; in the middle and
+upper ranges the curve still sags below the diagonal, so high scores are somewhat
+overconfident even after scaling.
+
 F1 per test city: {per_city}.
 
 {reading}
@@ -52,7 +58,10 @@ F1 per test city: {per_city}.
 
 Trained on a free GitHub Actions runner ({machine}), no GPU, in {train_minutes}
 minutes: {iters} steps of 16 random 96 x 96 crops, which is why the model is small
-({params} parameters) and the data augmentation is simple. The run is reproducible:
+({params} parameters) and the data augmentation is simple. A first run of 6,000 steps
+reached F1 0.36; this one, 16,000 steps with more weight on the rare change pixels,
+reached the scores above. Validation F1 had flattened by the end, so more of the same
+training would not help much. The log is in [`docs/training/`](docs/training/). The run is reproducible:
 [`.github/workflows/train.yml`](.github/workflows/train.yml) downloads the data,
 trains, calibrates and exports, and commits the result to the `trained-model` branch.
 With a GPU, the obvious next steps are a pretrained encoder, longer training and

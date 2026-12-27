@@ -11,7 +11,8 @@ machine = sys.argv[2] if len(sys.argv) > 2 else "4 vCPUs, 16 GB RAM"
 reading = sys.argv[3] if len(sys.argv) > 3 else ""
 f = lambda x: f"{x:.2f}"  # noqa: E731
 t, h = ev["test_at_threshold"], ev["test_at_0.5"]
-cities = ", ".join(f"{c.replace('_', ' ').title()} {v:.2f}" for c, v in sorted(ev["per_city_f1"].items(), key=lambda kv: -kv[1]))
+NAMES = {"lasvegas": "Las Vegas", "brasilia": "Brasília", "rio": "Rio de Janeiro", "saclay_w": "Saclay West"}
+cities = ", ".join(f"{NAMES.get(c, c.replace('_', ' ').title())} {v:.2f}" for c, v in sorted(ev["per_city_f1"].items(), key=lambda kv: -kv[1]))
 vals = {
     "thr": f(ev["threshold"]), "p_t": f(t["precision"]), "r_t": f(t["recall"]), "f1_t": f(t["f1"]), "iou_t": f(t["iou"]),
     "p_5": f(h["precision"]), "r_5": f(h["recall"]), "f1_5": f(h["f1"]), "iou_5": f(h["iou"]),

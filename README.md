@@ -5,7 +5,7 @@ Pick any square kilometre on Earth and see what was built, cleared or flooded si
 Sentinel-2 imagery; cleared land and new water come from simple spectral rules; and
 every answer carries a confidence layer that says when not to trust it.
 
-![Dragging between 2017 and 2025 over Tatu City, Eko Atlantic and Egypt's new capital](docs/demo.gif)
+![Dragging between 2017 and 2025 over Eko Atlantic, Egypt's new capital and the Grand Ethiopian Renaissance Dam lake](docs/demo.gif)
 
 It runs entirely in the browser. When you pick a spot, the page lists scenes in the
 public Sentinel-2 archive on AWS, reads only the pixels it needs from each image,
@@ -21,9 +21,11 @@ There is no server.
 | **Blue: new open water** | A rule: MNDWI went from below 0 to at least 0.15 | The water stayed. Composites are medians, so short floods vanish. |
 | **Grey stripes: no clear look** | No cloud-free observation on one of the dates | Never: we don't know what is there. |
 
-The slider sets how sure the model must be before a pixel turns pink. Because the
-model is calibrated, "70%" means that among pixels it scores 70%, about 70% really
-changed (on the OSCD test cities, at least).
+The slider sets how sure the model must be before a pixel turns pink. The model's
+scores are temperature-scaled, which makes them roughly honest but not exact: on the
+OSCD test cities, pixels it scored 75% had really changed about 57% of the time, and
+pixels it scored 14% about 23% of the time (see the reliability diagram below). Read
+the percentages as "more or less likely", not as exact odds.
 
 ## How well it works
 
@@ -32,27 +34,34 @@ per pixel, change class only:
 
 | | Precision | Recall | F1 | IoU |
 | --- | --- | --- | --- | --- |
-| This model, threshold 0.32 (chosen on validation cities) | 0.52 | 0.27 | **0.36** | 0.22 |
-| This model, threshold 0.5 | 0.59 | 0.20 | 0.30 | 0.17 |
+| This model, threshold 0.42 (chosen on validation cities) | 0.57 | 0.31 | **0.40** | 0.25 |
+| This model, threshold 0.5 | 0.59 | 0.28 | 0.38 | 0.23 |
 
 The architecture comes from the paper that introduced OSCD (Daudt et al., ICIP 2018),
 but I haven't reproduced their exact setup (they use all 13 bands, I use 10), so I
 don't put their numbers in this table.
 
-Calibration (expected calibration error, lower is better): **0.037** before
-temperature scaling, **0.023** after (T = 1.61).
+Calibration (expected calibration error, lower is better): **0.033** before
+temperature scaling, **0.022** after (T = 1.48).
 
 ![Reliability diagram](docs/reliability.png)
 
-F1 per test city: Montpellier 0.74, Lasvegas 0.54, Milano 0.45, Rio 0.41, Brasilia 0.41, Chongqing 0.24, Saclay W 0.18, Norcia 0.15, Dubai 0.12, Valencia 0.08.
+Most pixels sit near 0%, which is why the overall error is small; in the middle and
+upper ranges the curve still sags below the diagonal, so high scores are somewhat
+overconfident even after scaling.
 
-Honest reading: when the model marks a pixel as changed it is right about half the time, but it misses most changed pixels. It does well on large, bright construction (Montpellier, Las Vegas) and poorly where the change is scattered small buildings (Valencia, Dubai). Expect it to catch new estates and big sites and to miss single houses.
+F1 per test city: Montpellier 0.74, Las Vegas 0.58, Brasília 0.45, Milano 0.44, Rio de Janeiro 0.40, Chongqing 0.27, Saclay West 0.26, Dubai 0.19, Norcia 0.19, Valencia 0.06.
+
+Honest reading: when the model marks a pixel as changed it is right a bit more than half the time, but it misses about two thirds of the changed pixels. It does well on large, bright construction (Montpellier, Las Vegas, Brasília) and poorly where the change is scattered small buildings (Valencia, Dubai, Norcia). On the map that means new estates, big sites and towers show up, and single houses mostly do not (see Tatu City in the gallery).
 
 ## Compute, and what that limited
 
-Trained on a free GitHub Actions runner (a GitHub-hosted runner with 4 vCPUs, of which PyTorch used 2), no GPU, in 57
-minutes: 6,000 steps of 16 random 96 x 96 crops, which is why the model is small
-(970,225 parameters) and the data augmentation is simple. The run is reproducible:
+Trained on a free GitHub Actions runner (4 vCPUs, 16 GB RAM), no GPU, in 176
+minutes: 16,000 steps of 16 random 96 x 96 crops, which is why the model is small
+(970,225 parameters) and the data augmentation is simple. A first run of 6,000 steps
+reached F1 0.36; this one, 16,000 steps with more weight on the rare change pixels,
+reached the scores above. Validation F1 had flattened by the end, so more of the same
+training would not help much. The log is in [`docs/training/`](docs/training/). The run is reproducible:
 [`.github/workflows/train.yml`](.github/workflows/train.yml) downloads the data,
 trains, calibrates and exports, and commits the result to the `trained-model` branch.
 With a GPU, the obvious next steps are a pretrained encoder, longer training and
