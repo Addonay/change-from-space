@@ -107,7 +107,27 @@ const range = (d: string[]) => {
   return s.length ? (s[0] === s[s.length - 1] ? s[0] : `${s[0]} to ${s[s.length - 1]}`) : "none";
 };
 
+function showError(msg: string) {
+  const el = document.getElementById("live-status");
+  if (el) el.textContent = msg;
+}
+window.addEventListener("error", (e) => showError(`Something broke: ${e.message}`));
+window.addEventListener("unhandledrejection", (e) => showError(`Something broke: ${(e.reason as Error)?.message ?? e.reason}`));
+
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
+  if (!hasWebGL()) {
+    showError("This map needs WebGL, which this browser has turned off or doesn't support.");
+    return;
+  }
   const style = await pickStyle();
   const before = makeMap("map-before", style);
   const after = makeMap("map-after", style);
@@ -118,7 +138,12 @@ async function main() {
     customAttribution: "Imagery: Copernicus Sentinel-2 data, processed by ESA and Element 84 (AWS Open Data)",
   }));
   const setSwipe = setupSwipe($("stage"), $("map-after"), $("swipe"));
-  await Promise.all([before, after].map((m) => new Promise((r) => (m.loaded() ? r(null) : m.once("load", r)))));
+  for (const m of [before, after]) m.on("error", (e) => console.warn("map error", e.error?.message ?? e));
+  await Promise.all([before, after].map((m) => new Promise((r) => {
+    if (m.loaded()) return r(null);
+    m.once("load", r);
+    setTimeout(() => { console.warn("map load slow; going on"); r(null); }, 8000);
+  })));
 
   const [index, model] = await Promise.all([
     fetch(`${BASE}sites/index.json`).then((r) => r.json() as Promise<SiteSummary[]>),
