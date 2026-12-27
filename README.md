@@ -5,6 +5,8 @@ Pick any square kilometre on Earth and see what was built, cleared or flooded si
 Sentinel-2 imagery; cleared land and new water come from simple spectral rules; and
 every answer carries a confidence layer that says when not to trust it.
 
+**Live: https://change-from-space.vercel.app** (needs a browser with WebGL)
+
 ![Dragging between 2017 and 2025 over Eko Atlantic, Egypt's new capital and the Grand Ethiopian Renaissance Dam lake](docs/demo.gif)
 
 It runs entirely in the browser. When you pick a spot, the page lists scenes in the
