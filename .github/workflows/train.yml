@@ -36,14 +36,16 @@ jobs:
         run: |
           ITERS="${{ github.event.inputs.iters }}"
           if [ -z "$ITERS" ] && [ -f train.config ]; then ITERS=$(grep -E '^iters=' train.config | cut -d= -f2); fi
+          EXTRA=$( [ -f train.config ] && grep -E '^args=' train.config | cut -d= -f2- || true)
           echo "iters=${ITERS:-6000}" >> "$GITHUB_OUTPUT"
+          echo "extra=${EXTRA}" >> "$GITHUB_OUTPUT"
           mkdir -p out
           { nproc; free -g; python -c "import torch; print('torch', torch.__version__, 'threads', torch.get_num_threads())"; } | tee out/machine.txt
       - name: download OSCD
         run: python scripts/fetch_oscd.py data/oscd 2>&1 | tee out/fetch.log
       - name: train
         run: |
-          /usr/bin/time -v python -m cfs.train --data data/oscd --out models/siamdiff.pt --iters ${{ steps.cfg.outputs.iters }} 2>&1 | tee out/train.log
+          /usr/bin/time -v python -m cfs.train --data data/oscd --out models/siamdiff.pt --iters ${{ steps.cfg.outputs.iters }} --threads $(nproc) ${{ steps.cfg.outputs.extra }} 2>&1 | tee out/train.log
       - name: calibrate and test
         run: python -m cfs.calibrate --data data/oscd --model models/siamdiff.pt 2>&1 | tee out/calibrate.log
       - name: export ONNX

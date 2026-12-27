@@ -93,6 +93,7 @@ def main(argv=None):
     ap.add_argument("--val", default=",".join(DEFAULT_VAL))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=0)
+    ap.add_argument("--pos-cap", type=float, default=20.0, help="cap on the change/no-change ratio before the square root")
     args = ap.parse_args(argv)
 
     if args.threads:
@@ -106,7 +107,7 @@ def main(argv=None):
     sizes = np.array([p.label.size for p in pairs], float)
     weights = sizes / sizes.sum()
     pos = sum(int(p.label.sum()) for p in pairs) / sizes.sum()
-    pos_weight = float(min(20.0, (1 - pos) / max(pos, 1e-6)) ** 0.5)
+    pos_weight = float(min(args.pos_cap, (1 - pos) / max(pos, 1e-6)) ** 0.5)
     print(f"train {len(pairs)} cities, val {len(val)}; change pixels {pos:.3%}; pos_weight {pos_weight:.2f}", flush=True)
 
     model = SiamDiff(in_ch=len(BANDS))
@@ -133,7 +134,7 @@ def main(argv=None):
     meta = {"arch": "FC-Siam-diff", "bands": list(BANDS), "in_ch": len(BANDS), "widths": [16, 32, 64, 128],
             "params": n_params(model), "train_cities": [p.city for p in pairs], "val_cities": val_cities,
             "iters": args.iters, "batch": args.batch, "crop": args.crop, "ctx": args.ctx, "lr": args.lr,
-            "jitter": args.jitter, "seed": args.seed, "best_val_f1": best, "history": history,
+            "jitter": args.jitter, "seed": args.seed, "pos_weight": pos_weight, "best_val_f1": best, "history": history,
             "train_minutes": (time.time() - t0) / 60, "threads": torch.get_num_threads(), "device": "cpu"}
     out.with_suffix(".json").write_text(json.dumps(meta, indent=2))
     print(json.dumps({k: v for k, v in meta.items() if k != "history"}, indent=2))

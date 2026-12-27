@@ -53,7 +53,7 @@ def fit_temperature(z: np.ndarray, y: np.ndarray, max_pixels: int = 2_000_000) -
         return loss
 
     opt.step(closure)
-    return float(log_t.exp())
+    return float(log_t.detach().exp())
 
 
 def best_threshold(p: np.ndarray, y: np.ndarray) -> float:
