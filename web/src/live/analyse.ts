@@ -48,7 +48,7 @@ interface Composite { image: Float32Array; count: Uint8Array; dates: string[] }
 
 async function composite(tile: string, g: Grid, p: Period, say: Progress, maxScenes = 3): Promise<Composite> {
   let scenes = (await pool(await listScenes(tile, p.start, p.end), 8, withMetadata)).filter((s): s is Scene => !!s);
-  scenes = scenes.filter((s) => s.cloud == null || s.cloud <= 70).sort((a, b) => (a.cloud ?? 100) - (b.cloud ?? 100)).slice(0, 8);
+  scenes = scenes.filter((s) => s.cloud == null || s.cloud <= 70).sort((a, b) => (a.cloud ?? 100) - (b.cloud ?? 100)).slice(0, 12);
   if (!scenes.length) throw new Error(`No usable scenes in ${p.label}.`);
   say(`${p.label}: checking clouds over your square in ${scenes.length} scenes`);
   const scls = await pool(scenes, 4, (s) => readBand(s, "SCL", g, true).catch(() => null));
@@ -61,11 +61,12 @@ async function composite(tile: string, g: Grid, p: Period, say: Progress, maxSce
   });
   ranked.sort((a, b) => b.frac - a.frac);
   if (!ranked.length) throw new Error(`Could not read any scene in ${p.label}.`);
-  // Take the clearest scene, then more only while some pixels still have no clear look.
+  // Take the two clearest scenes (one look can be a bad day), then a third only while
+  // some pixels still have fewer than two clear looks.
   const chosen = [ranked[0]];
   const covered = Uint8Array.from(ranked[0].clear);
   for (const r of ranked.slice(1)) {
-    if (chosen.length >= maxScenes || covered.every((v) => v > 0)) break;
+    if (chosen.length >= maxScenes || (chosen.length >= 2 && covered.every((v) => v > 1))) break;
     if (r.frac < 0.25) continue;
     chosen.push(r);
     r.clear.forEach((v, i) => (covered[i] += v));
