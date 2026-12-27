@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What got built here?</title>
+    <meta name="description" content="Pick a square kilometre and see what was built, cleared or flooded since 2017, from free Sentinel-2 imagery." />
+  </head>
+  <body>
+    <aside id="panel">
+      <header>
+        <h1>What got built here?</h1>
+        <p class="lede">New buildings, cleared land and new water since 2017, found in free Sentinel-2 images.</p>
+      </header>
+      <section id="sites"></section>
+      <section id="details"></section>
+      <section id="controls">
+        <label class="row"><input type="checkbox" id="show-built" checked /> <span class="sw built"></span> New building or road</label>
+        <label class="slider">Show where the model gives at least <b id="thr-val">50%</b>
+          <input type="range" id="thr" min="5" max="95" step="5" value="50" />
+        </label>
+        <label class="row"><input type="checkbox" id="show-cleared" checked /> <span class="sw cleared"></span> Vegetation cleared (rule)</label>
+        <label class="row"><input type="checkbox" id="show-flooded" checked /> <span class="sw flooded"></span> New open water (rule)</label>
+        <label class="row"><input type="checkbox" id="show-unsure" checked /> <span class="sw unsure"></span> Striped: the answer is shaky</label>
+        <label class="row"><input type="checkbox" id="show-unknown" checked /> <span class="sw unknown"></span> No cloud-free look</label>
+      </section>
+      <section id="about"></section>
+    </aside>
+    <main id="stage">
+      <div id="map-before" class="map"></div>
+      <div id="map-after" class="map"></div>
+      <div id="swipe"><div class="grip" title="Drag to compare"></div></div>
+      <div class="tag left" id="tag-before">Before</div>
+      <div class="tag right" id="tag-after">After</div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

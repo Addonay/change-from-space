@@ -48,15 +48,23 @@ def _read(href: str, bounds, shape, resampling) -> np.ndarray:
             return ds.read(1, window=w, out_shape=shape, resampling=resampling, boundless=True, fill_value=0)
 
 
+def _safe(fn):
+    def wrapped(x):
+        try:
+            return fn(x)
+        except Exception as e:  # noqa: BLE001  archive gaps: log and move on
+            log.warning("skipping %s: %s", getattr(x, "name", x), e)
+            return None
+    return wrapped
+
+
 def tile_covers(tile: str, aoi: AOI) -> bool:
     """Whether a tile's footprint wholly contains the AOI (context included)."""
     scenes = list_scenes(tile, dt.date(2024, 1, 1), dt.date(2024, 3, 31)) or list_scenes(tile, dt.date(2019, 1, 1), dt.date(2019, 12, 31))
     if not scenes:
         return False
     with rasterio.Env(**GDAL_ENV), rasterio.open(scenes[0].vsi("SCL")) as ds:
-        l, b, r, t = aoi.utm_bounds()
-        if ds.crs.to_epsg() != aoi.epsg:
-            l, b, r, t = transform_bounds(f"EPSG:{aoi.epsg}", ds.crs, l, b, r, t)
+        l, b, r, t = aoi.in_zone(int(tile[:2])).utm_bounds()
         L, B, R, T = ds.bounds
         return L <= l and B <= b and r <= R and t <= T
 
@@ -75,13 +83,14 @@ def build(aoi: AOI, start: dt.date, end: dt.date, *, tile: str | None = None, ma
           max_candidates: int = 16, max_cloud: float = 70.0, min_clear: float = 0.25,
           workers: int = 8) -> Composite:
     tile = tile or pick_tile(aoi)
+    aoi = aoi.in_zone(int(tile[:2]))  # read on the tile's own grid, no reprojection
     l, b, r, t = aoi.utm_bounds()
     shape = (int(round((t - b) / 10)), int(round((r - l) / 10)))
     bounds = (l, b, r, t, aoi.epsg)
 
     scenes = list_scenes(tile, start, end)
     with ThreadPoolExecutor(workers) as ex:
-        scenes = list(ex.map(with_metadata, scenes))
+        scenes = [s for s in ex.map(_safe(with_metadata), scenes) if s is not None]
     scenes = [s for s in scenes if s.cloud_cover is None or s.cloud_cover <= max_cloud]
     scenes.sort(key=lambda s: (s.cloud_cover if s.cloud_cover is not None else 100.0))
     scenes = scenes[:max_candidates]
@@ -90,11 +99,15 @@ def build(aoi: AOI, start: dt.date, end: dt.date, *, tile: str | None = None, ma
 
     # Clear fraction of each candidate over our window, from the cheap SCL band.
     with ThreadPoolExecutor(workers) as ex:
-        scls = list(ex.map(lambda s: _read(s.vsi("SCL"), bounds, shape, Resampling.nearest), scenes))
+        scls = list(ex.map(_safe(lambda s: _read(s.vsi("SCL"), bounds, shape, Resampling.nearest)), scenes))
     ranked = []
     for s, scl in zip(scenes, scls):
+        if scl is None:  # a few scenes in the archive have missing files
+            continue
         clear = np.isin(scl, SCL_CLEAR)
         ranked.append((clear.mean(), s, clear))
+    if not ranked:
+        raise LookupError(f"no readable scenes for {tile} between {start} and {end}")
     ranked.sort(key=lambda x: -x[0])
     chosen = [(s, c) for frac, s, c in ranked if frac >= min_clear][:max_scenes]
     if not chosen:

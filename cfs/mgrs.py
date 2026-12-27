@@ -7,8 +7,6 @@ pipeline has no extra dependency.
 
 from __future__ import annotations
 
-import math
-
 from pyproj import Transformer
 
 _BANDS = "CDEFGHJKLMNPQRSTUVWX"  # 8 degree latitude bands from 80S, no I or O
@@ -80,13 +78,13 @@ def candidate_tiles(lat: float, lon: float, margin_m: float = 2_000) -> list[str
         tid = f"{zone:02d}{lat_band(la)}{square_letters(zone, x + dx, y + dy, la < 0)}"
         if tid not in out:
             out.append(tid)
-    # A neighbour 100 km square can also hold the window thanks to the overlap.
-    for dx, dy in ((-100_000, 0), (0, 100_000)):
-        xx, yy = x + dx, y + dy
-        if 100_000 <= xx < 900_000:
-            lo, la = t.transform(xx, yy)
-            if math.isfinite(la) and -80 <= la <= 84:
-                tid = f"{zone:02d}{lat_band(la)}{square_letters(zone, xx, yy, la < 0)}"
+    # Near a zone edge the ground may only be tiled from the neighbouring zone
+    # (zones are 6 degrees wide, tiles reach a little past them).
+    for z in (zone - 1, zone + 1):
+        if 1 <= z <= 60:
+            _, xx, yy = to_utm(lat, lon, z)
+            if 100_000 <= xx < 900_000:
+                tid = f"{z:02d}{lat_band(lat)}{square_letters(z, xx, yy, lat < 0)}"
                 if tid not in out:
                     out.append(tid)
     return out

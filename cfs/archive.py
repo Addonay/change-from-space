@@ -102,7 +102,14 @@ def list_scenes(tile: str, start: dt.date, end: dt.date) -> list[Scene]:
                 d = dt.datetime.strptime(m[2], "%Y%m%d").date()
                 if start <= d <= end:
                     scenes.append(Scene(tile, name, p, d))
-    return sorted(scenes, key=lambda s: (s.date, s.name))
+    # A datatake can appear twice (sequence _0 and a reprocessed _1): keep the newest.
+    latest: dict[str, Scene] = {}
+    for s in scenes:
+        m = _SCENE_RE.fullmatch(s.name)
+        key = s.name.rsplit("_", 2)[0]
+        if key not in latest or int(m[3]) > int(_SCENE_RE.fullmatch(latest[key].name)[3]):
+            latest[key] = s
+    return sorted(latest.values(), key=lambda s: (s.date, s.name))
 
 
 def harmonise_offset(props: dict) -> int:

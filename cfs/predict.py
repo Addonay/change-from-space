@@ -28,7 +28,7 @@ from PIL import Image
 from . import rules
 from .aoi import AOI
 from .bands import IDX, RGB
-from .composite import Composite, build
+from .composite import Composite, build, pick_tile
 from .infer import load_model, logits as predict_logits, probability
 from .normalize import normalise_pair
 
@@ -39,6 +39,17 @@ FLAG_CLEARED, FLAG_FLOODED, FLAG_UNKNOWN_BEFORE, FLAG_UNKNOWN_AFTER, FLAG_THIN =
 
 def slugify(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def stretch(*imgs: np.ndarray) -> tuple[float, float]:
+    """One brightness stretch for both dates (2nd to 99th percentile of their RGB), so
+    a change in brightness on the map is a change on the ground, not in the stretch."""
+    vals = np.concatenate([np.stack([im[IDX[b]] for b in RGB]).ravel() for im in imgs])
+    vals = vals[np.isfinite(vals)]
+    if vals.size == 0:
+        return 0.0, 2500.0
+    lo, hi = np.percentile(vals, [2, 99])
+    return float(max(0.0, lo * 0.8)), float(max(hi, lo + 500))
 
 
 def true_colour(img: np.ndarray, lo: float = 0, hi: float = 2200, gamma: float = 0.85) -> np.ndarray:
@@ -79,8 +90,9 @@ def analyse(aoi: AOI, before: Composite, after: Composite, model, meta: dict) ->
 def write_site(out: Path, name: str, aoi: AOI, before: Composite, after: Composite, res: dict, meta: dict, *,
                before_spec: str, after_spec: str, note: str = "") -> dict:
     out.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(true_colour(before.image)).save(out / "before.jpg", quality=90)
-    Image.fromarray(true_colour(after.image)).save(out / "after.jpg", quality=90)
+    lo, hi = stretch(before.image, after.image)
+    Image.fromarray(true_colour(before.image, lo, hi)).save(out / "before.jpg", quality=90)
+    Image.fromarray(true_colour(after.image, lo, hi)).save(out / "after.jpg", quality=90)
     flags = (res["cleared"] * FLAG_CLEARED | res["flooded"] * FLAG_FLOODED | res["unknown_before"] * FLAG_UNKNOWN_BEFORE
              | res["unknown_after"] * FLAG_UNKNOWN_AFTER | res["thin"] * FLAG_THIN).astype(np.uint8)
     rgba = np.stack([
@@ -130,8 +142,10 @@ def write_site(out: Path, name: str, aoi: AOI, before: Composite, after: Composi
 def run(lat: float, lon: float, name: str, before_spec: str, after_spec: str, out_root: Path, model_path: Path,
         size_m: float = 1000, context_m: float = 1000, note: str = "") -> dict:
     aoi = AOI(lat, lon, size_m, context_m)
+    tile = pick_tile(aoi)
+    aoi = aoi.in_zone(int(tile[:2]))
     model, meta = load_model(model_path)
-    b = build(aoi, *period(before_spec))
+    b = build(aoi, *period(before_spec), tile=tile)
     a = build(aoi, *period(after_spec), tile=b.tile)
     res = analyse(aoi, b, a, model, meta)
     return write_site(out_root / slugify(name), name, aoi, b, a, res, meta,

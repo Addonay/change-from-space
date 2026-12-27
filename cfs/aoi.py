@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pyproj import Transformer
 
@@ -15,10 +15,14 @@ class AOI:
     lon: float
     size_m: float = 1000.0  # side of the square we report on
     context_m: float = 1000.0  # extra ground read on every side (normalisation, receptive field)
+    zone_override: int | None = None  # use the zone of the tile we read from
 
     @property
     def zone(self) -> int:
-        return utm_zone(self.lat, self.lon)
+        return self.zone_override or utm_zone(self.lat, self.lon)
+
+    def in_zone(self, zone: int) -> "AOI":
+        return replace(self, zone_override=zone)
 
     @property
     def epsg(self) -> int:
