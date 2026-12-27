@@ -1,0 +1,5 @@
+4
+               total        used        free      shared  buff/cache   available
+Mem:              15           1          10           0           3          14
+Swap:              2           0           2
+torch 2.16.0+cpu threads 2
