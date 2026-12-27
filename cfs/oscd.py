@@ -8,7 +8,7 @@ Expected layout (the official zip files, unpacked into one folder):
 
     <root>/images/<city>/imgs_1_rect/B01.tif ... B12.tif, B8A.tif
     <root>/images/<city>/imgs_2_rect/...
-    <root>/images/train.txt, test.txt   (comma-separated city names)
+    <root>/train.txt, test.txt   (comma-separated city names, from the label folders)
     <root>/train_labels/<city>/cm/cm.png  or  <city>/cm/<city>-cm.tif
     <root>/test_labels/<city>/cm/...
 
@@ -36,7 +36,8 @@ class Pair:
 
 
 def _split(root: Path, name: str) -> list[str]:
-    txt = (root / "images" / f"{name}.txt").read_text()
+    f = root / f"{name}.txt"  # written by scripts/fetch_oscd.py from the label folders
+    txt = (f if f.exists() else root / "images" / f"{name}.txt").read_text()
     return [c.strip() for c in txt.replace("\n", ",").split(",") if c.strip()]
 
 
@@ -72,7 +73,7 @@ def _read_label(folder: Path, city: str) -> np.ndarray:
         return (v > 1).astype(np.uint8) if v.max() > 1 else (v > 0).astype(np.uint8)
     png = folder / "cm.png"
     v = np.array(Image.open(png).convert("L"))
-    return (v > 127).astype(np.uint8)
+    return (v > 0).astype(np.uint8)
 
 
 def load(root: str | Path, city: str, split: str) -> Pair:

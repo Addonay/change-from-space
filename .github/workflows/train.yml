@@ -16,6 +16,9 @@ permissions:
 concurrency:
   group: train
   cancel-in-progress: false
+defaults:
+  run:
+    shell: bash  # bash -eo pipefail, so a failure piped into tee still fails the step
 jobs:
   train:
     runs-on: ubuntu-latest
@@ -27,7 +30,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -e ".[dev]" huggingface_hub
+      - run: pip install -e ".[dev]"
       - name: settings
         id: cfg
         run: |
