@@ -117,7 +117,7 @@ async function main() {
     compact: true,
     customAttribution: "Imagery: Copernicus Sentinel-2 data, processed by ESA and Element 84 (AWS Open Data)",
   }));
-  setupSwipe($("stage"), $("map-after"), $("swipe"));
+  const setSwipe = setupSwipe($("stage"), $("map-after"), $("swipe"));
   await Promise.all([before, after].map((m) => new Promise((r) => (m.loaded() ? r(null) : m.once("load", r)))));
 
   const [index, model] = await Promise.all([
@@ -249,7 +249,8 @@ async function main() {
   const at = /^@(-?[\d.]+),(-?[\d.]+)$/.exec(hash);
   if (index[0]) await select(at || !hash ? index[0].slug : hash);
   if (at) runLive(Number(at[1]), Number(at[2]));
-  (window as unknown as { __ready: boolean }).__ready = true;
+  // Hooks for scripts/record-demo.mjs.
+  Object.assign(window, { __ready: true, __setSwipe: setSwipe, __select: select, __redraw: redraw });
 }
 
 main();
