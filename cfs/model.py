@@ -47,9 +47,10 @@ class SiamDiff(nn.Module):
     @staticmethod
     def _cat(up, skip):
         # Inputs whose sides are not multiples of 16 leave the upsampled map a pixel short.
-        dh, dw = skip.shape[-2] - up.shape[-2], skip.shape[-1] - up.shape[-1]
-        if dh or dw:
-            up = F.pad(up, (0, dw, 0, dh), mode="replicate")
+        # Resizing to the skip's shape (a no-op when they match) also exports to ONNX
+        # with dynamic sizes, which a shape-dependent pad does not.
+        if torch.jit.is_tracing() or up.shape[-2:] != skip.shape[-2:]:
+            up = F.interpolate(up, size=skip.shape[-2:], mode="nearest")
         return torch.cat([up, skip], 1)
 
     def forward(self, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:

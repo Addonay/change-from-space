@@ -1,0 +1,66 @@
+# Trains the change-detection model on OSCD on a GitHub-hosted CPU runner and commits
+# the weights, scores and logs to the `trained-model` branch.
+# Run it from the Actions tab (workflow_dispatch) or by changing train.config.
+name: train
+on:
+  workflow_dispatch:
+    inputs:
+      iters:
+        description: "training iterations"
+        default: "6000"
+  push:
+    branches: [main]
+    paths: [train.config]
+permissions:
+  contents: write
+concurrency:
+  group: train
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]" huggingface_hub
+      - name: settings
+        id: cfg
+        run: |
+          ITERS="${{ github.event.inputs.iters }}"
+          if [ -z "$ITERS" ] && [ -f train.config ]; then ITERS=$(grep -E '^iters=' train.config | cut -d= -f2); fi
+          echo "iters=${ITERS:-6000}" >> "$GITHUB_OUTPUT"
+          mkdir -p out
+          { nproc; free -g; python -c "import torch; print('torch', torch.__version__, 'threads', torch.get_num_threads())"; } | tee out/machine.txt
+      - name: download OSCD
+        run: python scripts/fetch_oscd.py data/oscd 2>&1 | tee out/fetch.log
+      - name: train
+        run: |
+          /usr/bin/time -v python -m cfs.train --data data/oscd --out models/siamdiff.pt --iters ${{ steps.cfg.outputs.iters }} 2>&1 | tee out/train.log
+      - name: calibrate and test
+        run: python -m cfs.calibrate --data data/oscd --model models/siamdiff.pt 2>&1 | tee out/calibrate.log
+      - name: export ONNX
+        run: python -m cfs.export_onnx --model models/siamdiff.pt --out web/public/model.onnx 2>&1 | tee out/export.log
+      - name: commit results to the trained-model branch
+        if: always()
+        run: |
+          mkdir -p /tmp/result/models /tmp/result/docs /tmp/result/web/public /tmp/result/logs
+          cp -v models/siamdiff.* /tmp/result/models/ 2>/dev/null || true
+          cp -v docs/reliability.png /tmp/result/docs/ 2>/dev/null || true
+          cp -v web/public/model.onnx web/public/model.json /tmp/result/web/public/ 2>/dev/null || true
+          cp -v out/* /tmp/result/logs/ 2>/dev/null || true
+          echo "run ${{ github.run_id }} on ${{ github.sha }}, status ${{ job.status }}" > /tmp/result/logs/RUN.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin trained-model || true
+          git switch --orphan result-tmp
+          git rm -rfq --cached . || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/result/. .
+          git add -A
+          git commit -qm "Training run ${{ github.run_id }} (${{ job.status }})"
+          git push -f origin HEAD:trained-model
